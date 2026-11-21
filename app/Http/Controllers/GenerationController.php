@@ -6,6 +6,7 @@ use App\Http\Requests\StoreGenerationRequest;
 use App\Http\Resources\GenerationResource;
 use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
+use App\Models\User;
 use App\Services\CreditLedger;
 use App\Services\Pixelforge\Pricing;
 use App\Support\Money;
@@ -54,8 +55,13 @@ class GenerationController extends Controller
         );
 
         $generation = DB::transaction(function () use ($user, $data, $referenceImages, $estimate, $ledger) {
+            // Lock the user row before checking affordability so two concurrent submits can't both
+            // pass the check against the same balance and overspend. The later hold() re-locks the
+            // same row within this transaction, which is fine.
+            $locked = User::whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
             // Affordability gate: hold the conservative (max) estimate so a user can never overspend.
-            if (! Money::gte((string) $user->fresh()->credit_balance, $estimate['max'])) {
+            if (! Money::gte((string) $locked->credit_balance, $estimate['max'])) {
                 throw ValidationException::withMessages([
                     'prompt' => 'Not enough credits for this generation. Estimated up to '
                         .Money::format($estimate['max']).'. Buy more credits to continue.',

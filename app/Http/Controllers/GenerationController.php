@@ -11,6 +11,7 @@ use App\Services\Pixelforge\Pricing;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -57,7 +58,7 @@ class GenerationController extends Controller
             if (! Money::gte((string) $user->fresh()->credit_balance, $estimate['max'])) {
                 throw ValidationException::withMessages([
                     'prompt' => 'Not enough credits for this generation. Estimated up to '
-                        . Money::format($estimate['max']) . '. Buy more credits to continue.',
+                        .Money::format($estimate['max']).'. Buy more credits to continue.',
                 ]);
             }
 
@@ -108,7 +109,7 @@ class GenerationController extends Controller
      * Search this user's generations. Prefer Typesense; if it's unavailable, fall back to a
      * Postgres prompt filter so History keeps working either way.
      *
-     * @return \Illuminate\Support\Collection<int, Generation>
+     * @return Collection<int, Generation>
      */
     private function search(Request $request, string $term)
     {

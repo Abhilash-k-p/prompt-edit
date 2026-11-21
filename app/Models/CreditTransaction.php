@@ -20,9 +20,13 @@ class CreditTransaction extends Model
     use HasFactory;
 
     public const TYPE_GRANT = 'grant';
+
     public const TYPE_PURCHASE = 'purchase';
+
     public const TYPE_HOLD = 'hold';
+
     public const TYPE_RELEASE = 'release';
+
     public const TYPE_SETTLE = 'settle';
 
     protected $guarded = [];

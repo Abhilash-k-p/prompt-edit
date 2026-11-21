@@ -6,6 +6,7 @@ use App\Models\Generation;
 use App\Services\Pixelforge\PixelforgeClient;
 use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +51,7 @@ class AdminReportController extends Controller
     /**
      * Aggregate per (day, user), per day, and overall — all in bcmath for exactness.
      *
-     * @param  \Illuminate\Support\Collection<int, Generation>  $generations
+     * @param  Collection<int, Generation>  $generations
      * @return array{0: array<int, array<string, mixed>>, 1: array<string, array<string, string>>, 2: array<string, string>}
      */
     private function aggregate($generations): array

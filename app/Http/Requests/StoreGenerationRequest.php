@@ -19,10 +19,10 @@ class StoreGenerationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'prompt' => ['required', 'string', 'max:' . Generation::MAX_PROMPT_LENGTH],
+            'prompt' => ['required', 'string', 'max:'.Generation::MAX_PROMPT_LENGTH],
             'size' => ['required', Rule::in(Generation::SIZES)],
             'quality' => ['required', Rule::in(Generation::QUALITIES)],
-            'reference_images' => ['array', 'max:' . Generation::MAX_REFERENCE_IMAGES],
+            'reference_images' => ['array', 'max:'.Generation::MAX_REFERENCE_IMAGES],
             'reference_images.*' => ['url', 'max:2048'],
         ];
     }

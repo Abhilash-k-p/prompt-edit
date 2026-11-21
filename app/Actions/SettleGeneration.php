@@ -6,6 +6,7 @@ use App\Models\Generation;
 use App\Services\CreditLedger;
 use App\Services\Pixelforge\Pricing;
 use App\Support\Money;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -148,8 +149,8 @@ class SettleGeneration
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function time(array $payload, string $key): ?\Illuminate\Support\Carbon
+    private function time(array $payload, string $key): ?Carbon
     {
-        return isset($payload[$key]) ? \Illuminate\Support\Carbon::parse($payload[$key]) : null;
+        return isset($payload[$key]) ? Carbon::parse($payload[$key]) : null;
     }
 }

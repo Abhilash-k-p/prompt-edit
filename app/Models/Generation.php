@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Laravel\Scout\Searchable;
 
 /**
@@ -26,23 +27,29 @@ use Laravel\Scout\Searchable;
  * @property array|null $rates
  * @property int|null $total_tokens
  * @property string|null $image_url
- * @property \Illuminate\Support\Carbon|null $image_url_expires_at
+ * @property Carbon|null $image_url_expires_at
  * @property array|null $error
- * @property \Illuminate\Support\Carbon|null $completed_at
- * @property \Illuminate\Support\Carbon|null $settled_at
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $settled_at
  */
 class Generation extends Model
 {
     use HasFactory, HasUuids, Searchable;
 
     public const STATUS_QUEUED = 'queued';
+
     public const STATUS_PROCESSING = 'processing';
+
     public const STATUS_SUCCEEDED = 'succeeded';
+
     public const STATUS_FAILED = 'failed';
 
     public const SIZES = ['1024x1024', '1536x1024', '1024x1536'];
+
     public const QUALITIES = ['low', 'medium', 'high'];
+
     public const MAX_REFERENCE_IMAGES = 4;
+
     public const MAX_PROMPT_LENGTH = 4000;
 
     /**

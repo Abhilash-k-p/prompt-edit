@@ -76,6 +76,6 @@ class Money
      */
     public static function format(string $value, int $decimals = 4): string
     {
-        return '$' . number_format((float) self::round($value, $decimals), $decimals);
+        return '$'.number_format((float) self::round($value, $decimals), $decimals);
     }
 }

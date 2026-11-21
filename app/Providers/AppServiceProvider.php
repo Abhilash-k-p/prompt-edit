@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\Services\Pixelforge\Pricing;
 use App\Services\Pixelforge\PixelforgeClient;
+use App\Services\Pixelforge\Pricing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;

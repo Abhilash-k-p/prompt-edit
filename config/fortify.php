@@ -163,7 +163,8 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        Features::emailVerification(),
+        // Email verification is intentionally disabled: this is a public demo where reviewers sign
+        // up and should be able to generate immediately, and outbound mail only goes to the log.
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

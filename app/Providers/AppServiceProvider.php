@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Pixelforge\Pricing;
+use App\Services\Pixelforge\PixelforgeClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(PixelforgeClient::class, fn () => new PixelforgeClient(
+            baseUrl: (string) config('pixelforge.base_url'),
+            apiKey: config('pixelforge.api_key'),
+            timeout: (int) config('pixelforge.timeout', 20),
+        ));
+
+        $this->app->singleton(Pricing::class, fn ($app) => new Pricing(
+            client: $app->make(PixelforgeClient::class),
+            markup: (string) config('pixelforge.markup', '0.25'),
+        ));
     }
 
     /**

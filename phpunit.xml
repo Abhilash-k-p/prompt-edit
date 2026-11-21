@@ -32,5 +32,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="SCOUT_DRIVER" value="null"/>
+        <env name="PIXELFORGE_API_KEY" value="test-api-key"/>
+        <env name="PIXELFORGE_WEBHOOK_SECRET" value="whsec_test_secret"/>
+        <env name="PIXELFORGE_MARKUP" value="0.25"/>
     </php>
 </phpunit>

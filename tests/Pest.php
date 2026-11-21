@@ -48,3 +48,91 @@ function something()
 {
     // ..
 }
+
+/**
+ * Build a Pixelforge webhook event envelope wrapping a generation object.
+ *
+ * @param  array<string, mixed>  $object
+ * @return array<string, mixed>
+ */
+function webhookEvent(string $type, array $object, ?string $eventId = null): array
+{
+    return [
+        'id' => $eventId ?? 'evt_'.strtoupper(\Illuminate\Support\Str::random(26)),
+        'object' => 'event',
+        'type' => $type,
+        'created_at' => now()->toIso8601String(),
+        'data' => ['object' => $object],
+    ];
+}
+
+/**
+ * POST a webhook event to the app with a valid (or deliberately overridden) signature.
+ *
+ * @param  array<string, mixed>  $event
+ * @param  array<string, mixed>  $options
+ */
+function postWebhook(array $event, array $options = []): \Illuminate\Testing\TestResponse
+{
+    $body = json_encode($event);
+    $secret = $options['secret'] ?? config('pixelforge.webhook_secret');
+    $timestamp = $options['timestamp'] ?? time();
+
+    $signature = $options['signature']
+        ?? 't='.$timestamp.',v1='.hash_hmac('sha256', "{$timestamp}.{$body}", $secret);
+
+    return test()->call(
+        'POST',
+        '/webhooks/pixelforge',
+        [], [], [],
+        [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_PIXELFORGE_SIGNATURE' => $signature,
+            'HTTP_PIXELFORGE_EVENT_ID' => $event['id'],
+            'HTTP_PIXELFORGE_EVENT_TYPE' => $event['type'],
+        ],
+        $body,
+    );
+}
+
+/**
+ * A realistic Pixelforge generation object for a given local generation.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function pixelforgePayload(\App\Models\Generation $generation, string $status, array $overrides = []): array
+{
+    $base = [
+        'id' => $generation->pixelforge_id ?? 'gen_'.strtoupper(\Illuminate\Support\Str::random(26)),
+        'object' => 'generation',
+        'status' => $status,
+        'prompt' => $generation->prompt,
+        'size' => $generation->size,
+        'quality' => $generation->quality,
+        'reference_images' => $generation->reference_images,
+        'metadata' => ['local_id' => $generation->id],
+        'rates' => \App\Services\Pixelforge\Pricing::DEFAULTS['rates'],
+        'created_at' => now()->toIso8601String(),
+    ];
+
+    if ($status === 'succeeded') {
+        $base['usage'] = [
+            'input_text_tokens' => 41,
+            'input_image_tokens' => 0,
+            'output_tokens' => 3300,
+            'reasoning_tokens' => 2950,
+            'total_tokens' => 6291,
+        ];
+        $base['image_url'] = 'https://pixelforge.example/image.png';
+        $base['image_url_expires_at'] = now()->addDay()->toIso8601String();
+        $base['completed_at'] = now()->toIso8601String();
+    }
+
+    if ($status === 'failed') {
+        $base['error'] = ['code' => 'generation_failed', 'message' => 'The model could not generate an image.'];
+        $base['completed_at'] = now()->toIso8601String();
+    }
+
+    return array_replace_recursive($base, $overrides);
+}

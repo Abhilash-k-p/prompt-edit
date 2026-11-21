@@ -22,6 +22,12 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // Pixelforge posts webhooks from outside the app; they authenticate via HMAC signature,
+        // not a CSRF token, so exempt the endpoint (otherwise every delivery would 419).
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/pixelforge',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

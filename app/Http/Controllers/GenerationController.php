@@ -92,7 +92,17 @@ class GenerationController extends Controller
 
         SubmitGenerationJob::dispatch($generation->id);
 
-        return back()->with('status', 'Generation queued.');
+        return back()
+            ->with('status', 'Generation queued.')
+            ->with('generationId', $generation->id);
+    }
+
+    /** Lightweight JSON status for the frontend to poll while a generation is in flight. */
+    public function status(Request $request, Generation $generation): GenerationResource
+    {
+        abort_unless($generation->user_id === $request->user()->id, 403);
+
+        return GenerationResource::make($generation);
     }
 
     /** History page with live status, cost and image. Searchable via Typesense (Postgres fallback). */

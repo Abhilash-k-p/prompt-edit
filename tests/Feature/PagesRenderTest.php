@@ -3,13 +3,14 @@
 use App\Models\Generation;
 use App\Models\User;
 use App\Services\CreditLedger;
+use App\Services\Pixelforge\Pricing;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Http::preventStrayRequests();
     Http::fake([
-        '*/pricing' => Http::response(App\Services\Pixelforge\Pricing::DEFAULTS, 200),
+        '*/pricing' => Http::response(Pricing::DEFAULTS, 200),
         '*/usage*' => Http::response(['object' => 'usage', 'data' => [], 'total' => []], 200),
     ]);
 });

@@ -12,16 +12,22 @@
 /resources/js/wayfinder
 /vendor
 .DS_Store
+# Environment & secrets — never commit real values. Only .env.example is tracked.
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+/auth.json
+secrets.json
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
-/auth.json
 /.fleet
 /.idea
 /.nova

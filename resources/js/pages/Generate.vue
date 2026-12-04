@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,17 @@ type GenerationRow = {
     prompt: string;
     estimated_cost_max: string;
     user_charge: string | null;
+};
+
+type GenerationStatus = {
+    id: string;
+    status: string;
+    prompt: string;
+    image_url: string | null;
+    image_expired: boolean;
+    error: { code?: string; message?: string } | null;
+    user_charge: string | null;
+    estimated_cost_max: string;
 };
 
 defineOptions({
@@ -78,14 +89,86 @@ function removeReference(index: number) {
     }
 }
 
+// The generation currently being watched: drives the loader / image / error card.
+const active = ref<GenerationStatus | null>(null);
+const resultCard = ref<HTMLElement | null>(null);
+let pollTimer: ReturnType<typeof setInterval> | undefined;
+
+const isTerminal = (status: string) => status === 'succeeded' || status === 'failed';
+
+const inFlight = computed(() => active.value !== null && !isTerminal(active.value.status));
+
+function stopPolling() {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = undefined;
+    }
+}
+
+async function poll(id: string) {
+    try {
+        const res = await fetch(`/generations/${id}/status`, {
+            headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) return; // transient — keep polling
+        const body = await res.json();
+        const data: GenerationStatus = body.data ?? body;
+        active.value = data;
+        if (isTerminal(data.status)) {
+            stopPolling();
+            // Reflect the new charge/balance and history row once it settles.
+            router.reload({ only: ['recent', 'balance'] });
+        }
+    } catch {
+        // network blip — the next tick retries
+    }
+}
+
+function startPolling(id: string) {
+    stopPolling();
+    poll(id); // fire immediately, then on an interval
+    pollTimer = setInterval(() => poll(id), 2000);
+}
+
+function dismissResult() {
+    stopPolling();
+    active.value = null;
+}
+
+onUnmounted(stopPolling);
+
 function submit() {
+    const submittedPrompt = form.prompt.trim();
+    const estimatedMax = String(estimate.value.max);
+
     form
         .transform((data) => ({ ...data, reference_images: filledReferences.value }))
         .post('/generations', {
             preserveScroll: true,
             onSuccess: () => {
+                const id = (page.props.flash as { generationId?: string } | undefined)?.generationId;
                 form.reset('prompt');
                 form.reference_images = [''];
+
+                if (id) {
+                    active.value = {
+                        id,
+                        status: 'queued',
+                        prompt: submittedPrompt,
+                        image_url: null,
+                        image_expired: false,
+                        error: null,
+                        user_charge: null,
+                        estimated_cost_max: estimatedMax,
+                    };
+                    startPolling(id);
+
+                    // Move the user to where the image will appear.
+                    nextTick(() => {
+                        resultCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        resultCard.value?.focus();
+                    });
+                }
             },
         });
 }
@@ -107,7 +190,7 @@ function submit() {
         </div>
 
         <div
-            v-if="flashStatus"
+            v-if="flashStatus && !active"
             class="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-700 dark:text-green-400"
         >
             {{ flashStatus }}
@@ -183,8 +266,12 @@ function submit() {
                     </div>
                 </div>
                 <div class="flex flex-col items-stretch gap-1 sm:items-end">
-                    <Button type="submit" :disabled="form.processing || !canAfford || form.prompt.trim() === ''">
-                        {{ form.processing ? 'Queuing…' : 'Generate' }}
+                    <Button type="submit" :disabled="form.processing || inFlight || !canAfford || form.prompt.trim() === ''">
+                        <svg v-if="form.processing || inFlight" class="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+                        </svg>
+                        {{ form.processing ? 'Queuing…' : inFlight ? 'Generating…' : 'Generate' }}
                     </Button>
                     <span v-if="!canAfford" class="text-xs text-destructive">
                         Not enough credits — <Link href="/balances" class="underline">buy more</Link>.
@@ -192,6 +279,73 @@ function submit() {
                 </div>
             </div>
         </form>
+
+        <!-- Live result: loader while generating, then the image or an error. -->
+        <div
+            v-if="active"
+            ref="resultCard"
+            tabindex="-1"
+            class="scroll-mt-4 rounded-xl border p-5 outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        >
+            <div class="mb-3 flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="font-medium">Result</h2>
+                    <p class="text-muted-foreground line-clamp-2 text-sm">{{ active.prompt }}</p>
+                </div>
+                <Button type="button" variant="ghost" size="sm" @click="dismissResult">Dismiss</Button>
+            </div>
+
+            <!-- In flight -->
+            <div
+                v-if="!isTerminal(active.status)"
+                class="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-12 text-center"
+            >
+                <svg class="text-primary h-8 w-8 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+                </svg>
+                <div class="text-sm font-medium">
+                    {{ active.status === 'processing' ? 'Generating your image…' : 'Queued…' }}
+                </div>
+                <p class="text-muted-foreground max-w-sm text-xs">
+                    This can take a few seconds. You can keep this tab open — it updates automatically.
+                </p>
+            </div>
+
+            <!-- Succeeded -->
+            <div v-else-if="active.status === 'succeeded'" class="space-y-3">
+                <img
+                    v-if="active.image_url && !active.image_expired"
+                    :src="active.image_url"
+                    :alt="active.prompt"
+                    class="w-full rounded-lg border"
+                />
+                <div
+                    v-else
+                    class="text-muted-foreground rounded-lg border border-dashed py-12 text-center text-sm"
+                >
+                    Image is no longer available.
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="font-medium text-green-700 dark:text-green-400">Done</span>
+                    <span v-if="active.user_charge" class="text-muted-foreground">
+                        Charged {{ formatCost(active.user_charge) }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Failed -->
+            <div
+                v-else
+                class="text-destructive rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm"
+            >
+                <div class="font-medium">Generation failed</div>
+                <p class="mt-1">
+                    {{ active.error?.message ?? 'Something went wrong. You were not charged.' }}
+                </p>
+                <p class="mt-1 text-xs opacity-80">Failed generations are free — your balance was not affected.</p>
+            </div>
+        </div>
 
         <div v-if="recent.data.length" class="space-y-2">
             <div class="flex items-center justify-between">

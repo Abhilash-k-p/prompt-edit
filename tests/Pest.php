@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Generation;
+use App\Services\Pixelforge\Pricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -58,7 +62,7 @@ function something()
 function webhookEvent(string $type, array $object, ?string $eventId = null): array
 {
     return [
-        'id' => $eventId ?? 'evt_'.strtoupper(\Illuminate\Support\Str::random(26)),
+        'id' => $eventId ?? 'evt_'.strtoupper(Str::random(26)),
         'object' => 'event',
         'type' => $type,
         'created_at' => now()->toIso8601String(),
@@ -72,7 +76,7 @@ function webhookEvent(string $type, array $object, ?string $eventId = null): arr
  * @param  array<string, mixed>  $event
  * @param  array<string, mixed>  $options
  */
-function postWebhook(array $event, array $options = []): \Illuminate\Testing\TestResponse
+function postWebhook(array $event, array $options = []): TestResponse
 {
     $body = json_encode($event);
     $secret = $options['secret'] ?? config('pixelforge.webhook_secret');
@@ -101,10 +105,10 @@ function postWebhook(array $event, array $options = []): \Illuminate\Testing\Tes
  * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
  */
-function pixelforgePayload(\App\Models\Generation $generation, string $status, array $overrides = []): array
+function pixelforgePayload(Generation $generation, string $status, array $overrides = []): array
 {
     $base = [
-        'id' => $generation->pixelforge_id ?? 'gen_'.strtoupper(\Illuminate\Support\Str::random(26)),
+        'id' => $generation->pixelforge_id ?? 'gen_'.strtoupper(Str::random(26)),
         'object' => 'generation',
         'status' => $status,
         'prompt' => $generation->prompt,
@@ -112,7 +116,7 @@ function pixelforgePayload(\App\Models\Generation $generation, string $status, a
         'quality' => $generation->quality,
         'reference_images' => $generation->reference_images,
         'metadata' => ['local_id' => $generation->id],
-        'rates' => \App\Services\Pixelforge\Pricing::DEFAULTS['rates'],
+        'rates' => Pricing::DEFAULTS['rates'],
         'created_at' => now()->toIso8601String(),
     ];
 

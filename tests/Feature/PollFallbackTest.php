@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\SettleGeneration;
 use App\Jobs\PollPendingGenerations;
 use App\Models\Generation;
 use App\Models\User;
 use App\Services\CreditLedger;
+use App\Services\Pixelforge\PixelforgeClient;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(fn () => Http::preventStrayRequests());
@@ -31,7 +33,7 @@ it('settles a generation by polling when no webhook arrived', function () {
         ),
     ]);
 
-    (new PollPendingGenerations)->handle(app(App\Services\Pixelforge\PixelforgeClient::class), app(App\Actions\SettleGeneration::class));
+    (new PollPendingGenerations)->handle(app(PixelforgeClient::class), app(SettleGeneration::class));
 
     $generation->refresh();
     expect($generation->status)->toBe('succeeded')
@@ -52,7 +54,7 @@ it('is idempotent with the webhook: polling after a webhook settled does not dou
             pixelforgePayload($generation, 'succeeded'), 200
         ),
     ]);
-    (new PollPendingGenerations)->handle(app(App\Services\Pixelforge\PixelforgeClient::class), app(App\Actions\SettleGeneration::class));
+    (new PollPendingGenerations)->handle(app(PixelforgeClient::class), app(SettleGeneration::class));
 
     expect((string) $generation->user->fresh()->credit_balance)->toBe($balance);
 });
@@ -62,7 +64,7 @@ it('writes off a generation that was never confirmed by Pixelforge', function ()
     $generation = pendingGeneration(['status' => Generation::STATUS_QUEUED, 'pixelforge_id' => null]);
     $generation->forceFill(['created_at' => now()->subMinutes(20)])->save();
 
-    (new PollPendingGenerations)->handle(app(App\Services\Pixelforge\PixelforgeClient::class), app(App\Actions\SettleGeneration::class));
+    (new PollPendingGenerations)->handle(app(PixelforgeClient::class), app(SettleGeneration::class));
 
     $generation->refresh();
     expect($generation->status)->toBe('failed');

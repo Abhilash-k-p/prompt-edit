@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Generation;
+
 return [
 
     /*
@@ -195,7 +197,7 @@ return [
         ],
         // 'max_total_results' => env('TYPESENSE_MAX_TOTAL_RESULTS', 1000),
         'model-settings' => [
-            App\Models\Generation::class => [
+            Generation::class => [
                 'collection-schema' => [
                     'fields' => [
                         ['name' => 'id', 'type' => 'string'],

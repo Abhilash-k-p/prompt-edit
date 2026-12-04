@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Http;
  * These fixtures are taken straight from the Pixelforge docs. They are the single most important
  * guard on the app: if provider cost drifts, our numbers stop matching GET /v1/usage.
  */
-
 beforeEach(function () {
     // Pure-maths tests never hit the network; this fails loudly if any accidentally do.
     Http::preventStrayRequests();

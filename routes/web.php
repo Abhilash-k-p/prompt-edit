@@ -6,7 +6,8 @@ use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\PixelforgeWebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// Root sends people to the app when signed in, otherwise to login.
+Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('home');
 
 // Pixelforge webhook (unauthenticated; verified by HMAC signature, CSRF-exempt).
 Route::post('webhooks/pixelforge', [PixelforgeWebhookController::class, 'handle'])
@@ -17,6 +18,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [GenerationController::class, 'create'])->name('dashboard');
     Route::get('generate', [GenerationController::class, 'create'])->name('generate');
     Route::post('generations', [GenerationController::class, 'store'])->name('generations.store');
+    // Polled by the Generate page to show a live loader → image / error.
+    Route::get('generations/{generation}/status', [GenerationController::class, 'status'])->name('generations.status');
 
     // History with live status.
     Route::get('history', [GenerationController::class, 'index'])->name('history');

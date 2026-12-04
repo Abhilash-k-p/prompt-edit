@@ -24,4 +24,13 @@ class DashboardTest extends TestCase
         $response = $this->get(route('dashboard'));
         $response->assertOk();
     }
+
+    public function test_root_redirects_guests_to_login_and_users_to_the_dashboard()
+    {
+        $this->get('/')->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertRedirect(route('dashboard'));
+    }
 }

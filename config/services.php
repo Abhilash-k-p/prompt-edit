@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Shared secret for the external cron pinger that drives the polling fallback on hosts
+    // without a built-in scheduler (e.g. Render's free tier). See routes/web.php → cron/poll.
+    'cron' => [
+        'token' => env('CRON_SECRET'),
+    ],
+
 ];

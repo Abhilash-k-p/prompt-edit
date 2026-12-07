@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\BalanceController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\PixelforgeWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,9 @@ Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'logi
 // Pixelforge webhook (unauthenticated; verified by HMAC signature, CSRF-exempt).
 Route::post('webhooks/pixelforge', [PixelforgeWebhookController::class, 'handle'])
     ->name('webhooks.pixelforge');
+
+// Polling fallback trigger for hosts without a scheduler (token-guarded; hit by an external cron).
+Route::get('cron/poll', [CronController::class, 'poll'])->name('cron.poll');
 
 Route::middleware(['auth'])->group(function () {
     // Generating images — the primary landing page.

@@ -1,0 +1,67 @@
+# Render Blueprint — free Docker web service for PromptEdit.
+# Database is Neon (free, separate signup); set DB_URL below after creating it.
+# Values marked `sync: false` must be filled in the Render dashboard (secrets / per-deploy).
+services:
+  - type: web
+    name: promptedit
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: PromptEdit
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Generate once with `php artisan key:generate --show` and paste it here.
+      - key: APP_KEY
+        sync: false
+      # Set to the Render URL after the first deploy, e.g. https://promptedit.onrender.com
+      - key: APP_URL
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+
+      # --- Database: Neon serverless Postgres (paste the full connection string) ---
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+
+      # --- Sessions / cache / queue (single container, no worker → run jobs inline) ---
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+
+      # --- Search: Postgres-backed (no Typesense needed in prod) ---
+      - key: SCOUT_DRIVER
+        value: database
+
+      # --- Pixelforge (create a SEPARATE prod API key; its own webhook URL + secret) ---
+      - key: PIXELFORGE_BASE_URL
+        value: https://pixelforge.promptedit.dev/v1
+      - key: PIXELFORGE_API_KEY
+        sync: false
+      - key: PIXELFORGE_WEBHOOK_SECRET
+        sync: false
+      - key: PIXELFORGE_MARKUP
+        value: "0.25"
+      - key: PIXELFORGE_WEBHOOK_TOLERANCE
+        value: "300"
+      - key: PIXELFORGE_SIGNUP_GRANT
+        value: "5.00"
+
+      # --- Polling fallback trigger (hit /cron/poll?token=... from an external cron) ---
+      - key: CRON_SECRET
+        generateValue: true

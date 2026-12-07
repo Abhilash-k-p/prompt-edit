@@ -1,0 +1,19 @@
+{
+	# FrankenPHP in classic (per-request) mode — no Octane dependency.
+	frankenphp
+	# Render terminates TLS at the edge and proxies plain HTTP to the container.
+	auto_https off
+	# Quieten the admin endpoint we don't use.
+	admin off
+}
+
+# Bind to the port the host assigns ($PORT), defaulting to 8080 for local runs.
+:{$PORT:8080} {
+	root * /app/public
+	encode zstd gzip
+
+	# Trust the platform proxy so the app sees the real scheme/host (correct URLs, HTTPS links).
+	header -Server
+
+	php_server
+}

@@ -47,6 +47,14 @@ FROM dunglas/frankenphp:php8.4 AS runtime
 
 RUN install-php-extensions pdo_pgsql bcmath intl zip opcache
 
+# FrankenPHP ships with the cap_net_bind_service file capability. Platforms that run containers
+# with `no-new-privileges` (e.g. Render) refuse to exec a binary carrying capabilities → EPERM
+# ("Operation not permitted"). We bind to an unprivileged $PORT, so strip the capability.
+RUN setcap -r /usr/local/bin/frankenphp 2>/dev/null \
+    || { cp /usr/local/bin/frankenphp /tmp/frankenphp \
+         && mv -f /tmp/frankenphp /usr/local/bin/frankenphp \
+         && chmod +x /usr/local/bin/frankenphp; }
+
 WORKDIR /app
 
 # Copy the built application (vendor + public/build included), drop build-only artifacts.

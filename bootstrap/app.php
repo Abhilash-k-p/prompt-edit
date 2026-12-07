@@ -15,6 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Hosted behind a TLS-terminating proxy (e.g. Render) that forwards plain HTTP with
+        // X-Forwarded-Proto: https. Trust it so Laravel detects HTTPS and generates https asset
+        // URLs — otherwise the browser blocks them as mixed content. The container is only
+        // reachable through the platform edge, so trusting all forwarded headers is safe here.
+        $middleware->trustProxies(at: '*');
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [

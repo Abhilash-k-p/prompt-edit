@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SettleGeneration;
 use App\Http\Requests\StoreGenerationRequest;
 use App\Http\Resources\GenerationResource;
 use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
 use App\Models\User;
 use App\Services\CreditLedger;
+use App\Services\Pixelforge\PixelforgeClient;
+use App\Services\Pixelforge\PixelforgeException;
 use App\Services\Pixelforge\Pricing;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -103,6 +106,36 @@ class GenerationController extends Controller
         abort_unless($generation->user_id === $request->user()->id, 403);
 
         return GenerationResource::make($generation);
+    }
+
+    /**
+     * Manually reconcile one generation by polling Pixelforge. Useful when a webhook was missed
+     * (e.g. the webhook URL was configured after the generation started). Owner-scoped + throttled;
+     * settling is idempotent, so this is safe to click repeatedly.
+     */
+    public function refresh(
+        Request $request,
+        Generation $generation,
+        PixelforgeClient $client,
+        SettleGeneration $settle,
+    ): RedirectResponse {
+        abort_unless($generation->user_id === $request->user()->id, 403);
+
+        if (! $generation->isTerminal()) {
+            if ($generation->pixelforge_id !== null) {
+                // Ask Pixelforge for the current state and settle from it.
+                try {
+                    $settle->applyFromPayload($generation, $client->getGeneration($generation->pixelforge_id));
+                } catch (PixelforgeException $e) {
+                    report($e);
+                }
+            } else {
+                // Submit never produced an id — try again (the sync queue runs it inline).
+                SubmitGenerationJob::dispatch($generation->id);
+            }
+        }
+
+        return back();
     }
 
     /** History page with live status, cost and image. Searchable via Typesense (Postgres fallback). */

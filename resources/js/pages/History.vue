@@ -49,6 +49,24 @@ onMounted(() => {
 });
 onBeforeUnmount(() => clearInterval(timer));
 
+// Manually re-check a generation stuck pending (e.g. its webhook was missed): polls Pixelforge now.
+const refreshing = ref<string | null>(null);
+function recheck(id: string) {
+    refreshing.value = id;
+    router.post(
+        `/generations/${id}/refresh`,
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['generations', 'balance'],
+            onFinish: () => {
+                refreshing.value = null;
+            },
+        },
+    );
+}
+
 function runSearch() {
     router.get('/history', { search: searchTerm.value }, { preserveState: true, preserveScroll: true });
 }
@@ -129,6 +147,19 @@ const badgeVariant = (status: string) =>
                         <span v-else-if="g.status === 'failed'" class="text-muted-foreground">Charged: free</span>
                     </div>
                     <p v-if="g.error?.message" class="text-destructive text-xs">{{ g.error.message }}</p>
+
+                    <div v-if="g.status === 'queued' || g.status === 'processing'" class="pt-1">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            :disabled="refreshing === g.id"
+                            @click="recheck(g.id)"
+                        >
+                            {{ refreshing === g.id ? 'Checking…' : 'Re-check status' }}
+                        </Button>
+                        <span class="text-muted-foreground ml-2 text-xs">Stuck? Fetch the latest status from Pixelforge.</span>
+                    </div>
                 </div>
             </li>
         </ul>

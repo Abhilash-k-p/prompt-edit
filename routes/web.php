@@ -24,6 +24,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('generations', [GenerationController::class, 'store'])->name('generations.store');
     // Polled by the Generate page to show a live loader → image / error.
     Route::get('generations/{generation}/status', [GenerationController::class, 'status'])->name('generations.status');
+    // Manual "re-check" for a generation stuck pending (e.g. a missed webhook): polls Pixelforge now.
+    Route::post('generations/{generation}/refresh', [GenerationController::class, 'refresh'])
+        ->middleware('throttle:30,1')
+        ->name('generations.refresh');
 
     // History with live status.
     Route::get('history', [GenerationController::class, 'index'])->name('history');
